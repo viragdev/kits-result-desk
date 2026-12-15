@@ -1,0 +1,19 @@
+# Dependencies and build outputs
+node_modules/
+dist/
+.netlify/
+
+# Local SQLite database files (re-seeded from server/data/students_seed.csv)
+server/data/*.db
+server/data/*.db-shm
+server/data/*.db-wal
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
