@@ -8,8 +8,8 @@ import { authRouter } from './routes/auth';
 import { demoRouter } from './routes/demo';
 import { studentRouter } from './routes/student';
 
-export function createApp() {
-  ensureSeeded(false);
+export async function createApp() {
+  await ensureSeeded(false);
 
   const app = express();
   app.use(express.json({ limit: '2mb' }));
@@ -48,8 +48,9 @@ const isDirectExecution =
   path.resolve(process.argv[1]) === path.resolve(import.meta.filename);
 if (isDirectExecution) {
   const port = Number.parseInt(process.env.PORT || '3001', 10);
-  const app = createApp();
-  app.listen(port, () => {
-    console.log(`KITS Result Desk backend listening on http://localhost:${port}`);
+  createApp().then((app) => {
+    app.listen(port, () => {
+      console.log(`KITS Result Desk backend listening on http://localhost:${port}`);
+    });
   });
 }

@@ -8,7 +8,6 @@
 
 [functions]
   node_bundler = "esbuild"
-  external_node_modules = ["express", "cookie-parser", "serverless-http"]
   included_files = ["server/data/students_seed.csv"]
 
 [[redirects]]

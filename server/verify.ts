@@ -12,9 +12,9 @@ const { createApp } = await import('./index');
 const { getDb, closeDb } = await import('./db');
 const { ensureSeeded } = await import('./seed');
 
-ensureSeeded(true);
+await ensureSeeded(true);
 
-const app = createApp();
+const app = await createApp();
 const server = app.listen(0);
 const { port } = server.address() as AddressInfo;
 const baseUrl = `http://127.0.0.1:${port}`;

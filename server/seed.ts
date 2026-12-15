@@ -2,13 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { MarkStatus } from '../shared/types';
 import { hashPassword } from './auth';
-import { getDb } from './db';
+import { getDb, initDb } from './db';
 
 function resolveSeedCsvPath(): string {
   const candidates = [
+    process.env.LAMBDA_TASK_ROOT
+      ? path.join(process.env.LAMBDA_TASK_ROOT, 'server', 'data', 'students_seed.csv')
+      : '',
     path.resolve(process.cwd(), 'server', 'data', 'students_seed.csv'),
     path.resolve('/var/task/server/data/students_seed.csv'),
-  ];
+  ].filter(Boolean);
   if (typeof import.meta.dirname === 'string') {
     candidates.push(path.resolve(import.meta.dirname, 'data', 'students_seed.csv'));
     candidates.push(path.resolve(import.meta.dirname, '..', 'server', 'data', 'students_seed.csv'));
@@ -16,7 +19,7 @@ function resolveSeedCsvPath(): string {
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) return candidate;
   }
-  return candidates[0]!;
+  throw new Error(`Seed CSV not found. Checked: ${candidates.join(', ')}`);
 }
 
 const SUBJECTS = [
@@ -114,7 +117,8 @@ export function loadValidatedSeedRows(): Array<{
   return parsed;
 }
 
-export function ensureSeeded(forceReset = false): { seeded: boolean; studentCount: number } {
+export async function ensureSeeded(forceReset = false): Promise<{ seeded: boolean; studentCount: number }> {
+  await initDb();
   const db = getDb();
 
   if (forceReset) {
@@ -244,10 +248,11 @@ const isDirectExecution =
   path.resolve(process.argv[1]) === path.resolve(import.meta.filename);
 if (isDirectExecution) {
   const force = process.argv.includes('--force');
-  const result = ensureSeeded(force);
-  console.log(
-    result.seeded
-      ? `Seeded KITS Result Desk database with ${result.studentCount} students.`
-      : `Database already contains ${result.studentCount} students (pass --force to re-seed).`
-  );
+  ensureSeeded(force).then((result) => {
+    console.log(
+      result.seeded
+        ? `Seeded KITS Result Desk database with ${result.studentCount} students.`
+        : `Database already contains ${result.studentCount} students (pass --force to re-seed).`
+    );
+  });
 }
