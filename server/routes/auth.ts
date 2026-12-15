@@ -58,8 +58,8 @@ authRouter.post('/login', (req, res) => {
     return;
   }
 
-  setSessionCookie(res, userRow.id, userRow.role);
-  res.json({ user: authUser });
+  const token = setSessionCookie(res, userRow.id, userRow.role);
+  res.json({ user: authUser, token });
 });
 
 authRouter.post('/logout', (_req, res) => {

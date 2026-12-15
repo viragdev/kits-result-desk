@@ -97,7 +97,15 @@ try {
   assert.equal(viragLogin.status, 200);
   assert.equal(viragLogin.body.user.rollNumber, 'CS26052');
   assert.equal(viragLogin.body.user.fullName, 'VIRAG AMAR SHAMBHARKAR');
-  console.log('[PASS] 4. Student authentication & profile lookup (CS26052)');
+  assert.ok(viragLogin.body.token, 'Login must return signed session token for Bearer fallback');
+
+  // Verify Bearer token works without cookies (e.g. serverless proxies)
+  const bearerRes = await apiFetch('/api/student/results?examCode=MS1', new CookieJar(), {
+    headers: { Authorization: `Bearer ${viragLogin.body.token}` },
+  });
+  assert.equal(bearerRes.status, 200);
+  assert.equal(bearerRes.body.summary.finalTotal, 73);
+  console.log('[PASS] 4. Student authentication & profile lookup (CS26052) + Bearer fallback');
 
   // 5. Verify CS26052 Mid Semester 1 & Mid Semester 2
   const viragMs1 = await apiFetch('/api/student/results?examCode=MS1', studentJar);

@@ -63,12 +63,16 @@ function verifyToken(token: string): SessionPayload | null {
   }
 }
 
-export function setSessionCookie(res: Response, userId: number, role: UserRole): void {
-  const token = signPayload({
+export function createSessionToken(userId: number, role: UserRole): string {
+  return signPayload({
     userId,
     role,
     exp: Date.now() + SESSION_TTL_MS,
   });
+}
+
+export function setSessionCookie(res: Response, userId: number, role: UserRole, existingToken?: string): string {
+  const token = existingToken || createSessionToken(userId, role);
 
   const req = res.req;
   const isHttps = Boolean(req?.secure || req?.headers?.['x-forwarded-proto'] === 'https');
@@ -80,6 +84,8 @@ export function setSessionCookie(res: Response, userId: number, role: UserRole):
     maxAge: SESSION_TTL_MS,
     path: '/',
   });
+
+  return token;
 }
 
 export function clearSessionCookie(res: Response): void {
@@ -138,8 +144,20 @@ export function loadAuthUserById(userId: number): AuthUser | null {
   };
 }
 
+function extractTokenFromRequest(req: Request): string | undefined {
+  const cookieToken = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+  if (cookieToken) return cookieToken;
+
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader === 'string' && authHeader.toLowerCase().startsWith('bearer ')) {
+    const bearer = authHeader.slice(7).trim();
+    if (bearer) return bearer;
+  }
+  return undefined;
+}
+
 export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
-  const token = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+  const token = extractTokenFromRequest(req);
   if (!token) {
     res.status(401).json({ error: 'Authentication required. Please sign in.' });
     return;

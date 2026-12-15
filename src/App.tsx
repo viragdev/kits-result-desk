@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { AuthUser, ExaminationRecord, StudentExamResult } from '@shared/types';
 import { ChangePasswordModal } from '@/components/ChangePasswordModal';
 import { TopNav, type AppPage } from '@/components/TopNav';
-import { api } from '@/lib/api';
+import { api, setStoredToken } from '@/lib/api';
 import { AdminDashboard } from '@/pages/AdminDashboard';
 import { LoginPage } from '@/pages/LoginPage';
 import { StatementPage } from '@/pages/StatementPage';
@@ -108,6 +108,7 @@ export function App() {
   };
 
   const handleEnterDemo = () => {
+    setStoredToken(null);
     setIsDemo(true);
     setUser(DEMO_USER);
     setSelectedExamId(1);

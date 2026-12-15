@@ -12,18 +12,45 @@ import type {
   ExamCalculationSummary,
 } from '@shared/types';
 
+const SESSION_TOKEN_STORAGE_KEY = 'kits_result_desk_token';
+
+function getStoredToken(): string | null {
+  try {
+    return window.sessionStorage.getItem(SESSION_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredToken(token: string | null): void {
+  try {
+    if (token) {
+      window.sessionStorage.setItem(SESSION_TOKEN_STORAGE_KEY, token);
+    } else {
+      window.sessionStorage.removeItem(SESSION_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const token = getStoredToken();
   const res = await fetch(url, {
     credentials: 'include',
+    ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options?.headers || {}),
     },
-    ...options,
   });
 
   const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
   if (!res.ok) {
+    if (res.status === 401 && !url.includes('/api/auth/login') && !url.includes('/api/auth/change-password')) {
+      setStoredToken(null);
+    }
     throw new Error(data.error || `Request failed (${res.status})`);
   }
   return data;
@@ -32,12 +59,23 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 export const api = {
   auth: {
     me: () => request<{ user: AuthUser }>('/api/auth/me'),
-    login: (identifier: string, password: string) =>
-      request<{ user: AuthUser }>('/api/auth/login', {
+    login: async (identifier: string, password: string) => {
+      const res = await request<{ user: AuthUser; token?: string }>('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({ identifier, password }),
-      }),
-    logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
+      });
+      if (res.token) {
+        setStoredToken(res.token);
+      }
+      return res;
+    },
+    logout: async () => {
+      try {
+        return await request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
+      } finally {
+        setStoredToken(null);
+      }
+    },
     changePassword: (currentPassword: string, newPassword: string) =>
       request<{ ok: boolean; message: string }>('/api/auth/change-password', {
         method: 'POST',
